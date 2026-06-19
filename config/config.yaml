@@ -1,0 +1,112 @@
+project:
+  name: "LULC-EcoSensitivity"
+  version: "1.0.0"
+  seed: 42
+  output_dir: "outputs"
+
+gee:
+  project_id: "your-gee-project-id"
+  service_account: ""
+  credentials_path: ""
+
+sentinel2:
+  collection: "COPERNICUS/S2_SR_HARMONIZED"
+  cloud_threshold: 20
+  bands: [B2, B3, B4, B5, B6, B7, B8, B8A, B11, B12]
+  resolution: 10
+  start_date: "2023-01-01"
+  end_date: "2023-12-31"
+
+aoi:
+  name: "Western_Ghats_Pilot"
+  bbox: [75.5, 10.5, 77.5, 12.5]
+  crs: "EPSG:4326"
+  export_crs: "EPSG:32643"
+
+auxiliary:
+  worldcover:
+    collection: "ESA/WorldCover/v200"
+    year: 2021
+  srtm:
+    collection: "USGS/SRTMGL1_003"
+    resolution: 30
+  protected_areas:
+    source: "WCMC/WDPA/current/polygons"
+    buffer_distances_km: [1, 5, 10, 25]
+
+spectral_indices:
+  ndvi: {red_band: B4, nir_band: B8}
+  ndwi: {green_band: B3, nir_band: B8}
+  ndbi: {swir_band: B11, nir_band: B8}
+  savi: {red_band: B4, nir_band: B8, L: 0.5}
+
+land_cover_classes:
+  0: "Forest"
+  1: "Water"
+  2: "Agriculture"
+  3: "Urban"
+  4: "Wetlands"
+  5: "Barren Land"
+  6: "Grassland"
+
+training:
+  test_size: 0.2
+  val_size: 0.1
+  patch_size: 256
+  overlap: 64
+  samples_per_class: 5000
+  augmentation: true
+
+random_forest:
+  n_estimators: 300
+  max_depth: 20
+  min_samples_split: 5
+  min_samples_leaf: 2
+  n_jobs: -1
+  class_weight: "balanced"
+
+xgboost:
+  n_estimators: 300
+  max_depth: 8
+  learning_rate: 0.05
+  subsample: 0.8
+  colsample_bytree: 0.8
+  eval_metric: "mlogloss"
+  tree_method: "hist"
+  n_jobs: -1
+
+unet:
+  in_channels: 14
+  num_classes: 7
+  encoder_channels: [64, 128, 256, 512]
+  dropout: 0.3
+  batch_size: 8
+  epochs: 50
+  learning_rate: 0.0001
+  scheduler: "cosine"
+  patience: 10
+  mixed_precision: true
+
+ecological_sensitivity:
+  weights:
+    vegetation_density: 0.25
+    water_proximity: 0.20
+    protected_area_distance: 0.25
+    elevation: 0.10
+    slope: 0.10
+    habitat_connectivity: 0.10
+  sensitivity_classes:
+    - {name: "Critically Sensitive",   range: [0.8, 1.0]}
+    - {name: "Highly Sensitive",       range: [0.6, 0.8]}
+    - {name: "Moderately Sensitive",   range: [0.4, 0.6]}
+    - {name: "Low Sensitivity",        range: [0.2, 0.4]}
+    - {name: "Minimal Sensitivity",    range: [0.0, 0.2]}
+
+mlflow:
+  tracking_uri: "mlruns"
+  experiment_name: "LULC_EcoSensitivity"
+
+logging:
+  level: "INFO"
+  log_dir: "logs"
+  format: "%(asctime)s | %(levelname)s | %(name)s | %(message)s"
